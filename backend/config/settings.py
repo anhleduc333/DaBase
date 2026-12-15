@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     'rest_framework',
 
     # DaBase Applications
+    'core.apps.CoreConfig',
 ]
 
 MIDDLEWARE = [
