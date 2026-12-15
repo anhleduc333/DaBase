@@ -21,6 +21,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Load environment variables
 load_dotenv(BASE_DIR / ".env")
 
+# ==========================================
+# POSTGRESQL DRIVER CONFIGURATION
+# ==========================================
+
+POSTGRES_BIN = os.getenv("POSTGRES_BIN", "").strip()
+
+if os.name == "nt" and POSTGRES_BIN:
+    pg_bin = Path(POSTGRES_BIN)
+
+    if not (pg_bin / "libpq.dll").is_file():
+        raise RuntimeError(
+            f"PostgreSQL libpq.dll not found in: {pg_bin}"
+        )
+
+    os.environ["PATH"] = (
+        str(pg_bin) + os.pathsep + os.environ.get("PATH", "")
+    )
+
+    _postgres_dll_directory = os.add_dll_directory(str(pg_bin))
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -87,9 +107,19 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ["DB_NAME"],
+        "USER": os.environ["DB_USER"],
+        "PASSWORD": os.environ["DB_PASSWORD"],
+        "HOST": os.environ["DB_HOST"],
+        "PORT": os.environ["DB_PORT"],
+
+        "CONN_MAX_AGE": 0,
+
+        "OPTIONS": {
+            "connect_timeout": 5,
+        },
     }
 }
 
