@@ -1,0 +1,89 @@
+# ==========================================
+# DABASE - GIT IGNORE
+# ==========================================
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+/backend/media/
+/backend/staticfiles/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Frontend build
+/frontend/dist/
+/frontend/build/
+.vite/
+*.tsbuildinfo
+
+# Database
+*.backup
+*.dump
+/database/backups/
+
+# AI models
+*.pkl
+*.joblib
+*.h5
+*.keras
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.gguf
+/ai/checkpoints/
+/ai/cache/
+.ipynb_checkpoints/
+
+# Datasets
+/datasets/*
+!/datasets/README.md
+!/datasets/.gitkeep
+
+# Testing
+coverage/
+.coverage
+htmlcov/
+playwright-report/
+test-results/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+tmp/
+temp/
+*.tmp
