@@ -1,75 +1,45 @@
-# React + TypeScript + Vite
+# DaBase – Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Ứng dụng React và TypeScript dùng Vite, Tailwind CSS và PostCSS. Hiện giao diện chỉ hiển thị trạng thái kết nối, chưa phải trang mua sắm.
 
-Currently, two official plugins are available:
+## Chạy trên máy đã cài thư viện
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Trong thư mục frontend, chạy:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm.cmd run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Mở [giao diện](http://localhost:5173/). Trong môi trường phát triển, Vite chuyển tiếp yêu cầu /api/ tới Django tại http://127.0.0.1:8000. Kiểm tra [API qua proxy](http://localhost:5173/api/v1/health/).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Cấu trúc
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Tệp | Vai trò |
+|---|---|
+| src/main.tsx | Khởi tạo React |
+| src/App.tsx | Hiển thị trạng thái và xử lý nút kiểm tra lại |
+| src/api/client.ts | Gửi yêu cầu và xử lý lỗi HTTP |
+| src/api/health.ts | Kiểm tra cấu trúc phản hồi của API |
+| src/index.css | Kiểu hiển thị toàn cục |
+| vite.config.ts | Vite và proxy phát triển |
+| postcss.config.mjs | Tích hợp Tailwind CSS |
 
+## Kiểm tra
+
+Mở Terminal khác trong frontend:
+
+```powershell
+npm.cmd run build
+npm.cmd run lint
+npm.cmd audit
 ```
+
+## Tương thích và bảo mật
+
+Dự án đã kiểm thử Vite 7 với Rollup WASM trên Windows do Application Control chặn Rollup native. Giữ package-lock.json và kiểm thử lại khi đổi cấu hình.
+
+Không đưa khóa bí mật vào mã giao diện. Khi không nhận được phản hồi API, không suy diễn rằng PostgreSQL đã ngừng hoạt động.
+
+## Kế hoạch
+
+Tách giao diện khỏi logic API, xây dựng thành phần tái sử dụng, hỗ trợ nhiều kích thước màn hình, ngôn ngữ và tiền tệ.
