@@ -18,8 +18,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet<T>(
+async function request<T>(
   endpoint: string,
+  body?: object,
+  token?: string,
 ): Promise<T> {
   const controller = new AbortController()
 
@@ -28,19 +30,23 @@ export async function apiGet<T>(
   }, REQUEST_TIMEOUT)
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}${endpoint}`,
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-        },
-        signal: controller.signal,
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: body ? 'POST' : 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      body: body ? JSON.stringify(body) : undefined,
+      headers: {
+        Accept: 'application/json',
+        ...(token
+          ? { 'Content-Type': 'application/json', 'X-CSRFToken': token }
+          : {}),
       },
-    )
+      signal: controller.signal,
+    })
 
-    const contentType =
-      response.headers.get('content-type') ?? ''
+    if (response.status === 204) return undefined as T
+
+    const contentType = response.headers.get('content-type') ?? ''
 
     const data: unknown = contentType.includes('application/json')
       ? await response.json()
@@ -58,4 +64,13 @@ export async function apiGet<T>(
   } finally {
     clearTimeout(timeout)
   }
+}
+
+export function apiGet<T>(endpoint: string) {
+  return request<T>(endpoint)
+}
+
+export async function apiPost<T>(endpoint: string, body: object) {
+  const { csrf_token } = await apiGet<{ csrf_token: string }>('/auth/csrf/')
+  return request<T>(endpoint, body, csrf_token)
 }

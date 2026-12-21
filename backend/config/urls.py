@@ -12,6 +12,7 @@ urlpatterns = [
     # DABASE REST API - VERSION 1
     # ==========================================
 
+    path("api/v1/auth/", include("accounts.urls")),
     # Core
     path("api/v1/", include("core.urls")),
 ]
