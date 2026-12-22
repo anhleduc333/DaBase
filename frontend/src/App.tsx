@@ -2,62 +2,34 @@ import { useEffect, useRef, useState } from 'react'
 import Account, { type Session, type User } from './Account'
 import Health from './Health'
 import { apiGet } from './api/client'
-
-const tiers = [
-  {
-    name: 'Bình dân',
-    image: 'cotton',
-    title: ['Nhịp sống', 'tự do'],
-    price: 'Dưới 500.000 ₫',
-    text: 'Áo thun trắng dáng rộng và denim xanh bạc màu. Thêm một đôi sneaker đế thấp để giữ tổng thể nhẹ nhàng.',
-  },
-  {
-    name: 'Tầm trung',
-    image: 'ruby',
-    title: ['Sắc đỏ', 'trầm'],
-    price: 'Từ 500.000 đến dưới 2.000.000 ₫',
-    text: 'Phối áo khoác đỏ rượu với áo dệt kim màu nâu sẫm. Quần suông tối màu giúp cân bằng độ bóng của lớp áo ngoài.',
-  },
-  {
-    name: 'Cao cấp',
-    image: 'coat',
-    title: ['Dấu ấn', 'thành thị'],
-    price: 'Từ 2.000.000 đến dưới 10.000.000 ₫',
-    text: 'Áo khoác đen phom rộng tạo điểm nhấn ở vai và cổ. Giữ lớp trong đơn sắc và hoàn thiện bằng một đôi khuyên tai ánh vàng.',
-  },
-  {
-    name: 'Xa xỉ',
-    image: 'leather',
-    title: ['Đường nét', 'độc bản'],
-    price: 'Từ 10.000.000 ₫',
-    text: 'Cổ áo dựng và chất liệu da ánh nhẹ tạo đường nét điêu khắc. Chọn phụ kiện nhỏ, tiết chế để tôn lên cấu trúc của áo.',
-  },
-]
-const looks = [tiers[2], tiers[3], tiers[0], tiers[1]]
-function Arrow({ back = false }: { back?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="23"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      style={{ transform: back ? 'rotate(180deg)' : undefined }}
-    >
-      <path d="M2 12h19m-7-7 7 7-7 7" />
-    </svg>
-  )
-}
+import Runway from './Runway'
+import { tiers, link, photo, products } from './wardrobe'
+const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫'
 function Home() {
-  const [active, setActive] = useState(0)
-  const [panel, setPanel] = useState<'account' | 'look' | 'menu' | null>(null)
+  const [route, setRoute] = useState(location.hash)
+  const [panel, setPanel] = useState<
+    'account' | 'search' | 'menu' | 'detail' | null
+  >(null)
+  const [item, setItem] = useState(products[0])
+  const [query, setQuery] = useState('')
+  const tier = tiers.findIndex((_, i) => link(i) === route)
+  useEffect(() => {
+    function navigate() {
+      setRoute(location.hash)
+      setPanel(null)
+      requestAnimationFrame(() => {
+        if (location.hash === '#looks')
+          document.getElementById('looks')?.scrollIntoView()
+        else scrollTo(0, 0)
+      })
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
   const [user, setUser] = useState<User | null>(null)
   const [offline, setOffline] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const version = useRef(0)
-  const look = looks[active]
   useEffect(() => {
     const refresh = () => {
       const current = ++version.current
@@ -85,136 +57,93 @@ function Home() {
     if (panel) dialog.current?.showModal()
     else dialog.current?.close()
   }, [panel])
-  function select(i: number) {
-    setActive(i)
-    setPanel(null)
-    window.scrollTo({
-      top: 0,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    })
+  function detail(p: typeof item) {
+    setItem(p)
+    setPanel('detail')
   }
-  const nav = tiers.map((item) => (
-    <button
-      key={item.name}
-      aria-pressed={item === look}
-      onClick={() => select(looks.indexOf(item))}
-    >
-      {item.name}
-    </button>
-  ))
+  const results = products.filter((p) =>
+    p.name.toLowerCase().includes(query.toLowerCase().trim()),
+  )
   return (
     <>
       <header>
         <button
-          className="hamburger"
-          aria-label="Mở danh mục"
-          onClick={() => setPanel('menu')}
+          aria-label={user?.username ?? 'Tài khoản'}
+          title={user?.username ?? 'Tài khoản'}
+          onClick={() => setPanel('account')}
         >
-          <span />
-          <span />
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="7" r="4.2" />
+            <path d="M3 22a9 9 0 0118 0" />
+          </svg>
+          {user && <i />}
         </button>
-        <a className="wordmark" href="/">
+        <a className="logo" href="#/" onClick={() => scrollTo(0, 0)}>
           DaBase
         </a>
-        <nav aria-label="Phân khúc">{nav}</nav>
-        <button
-          className="profile" data-signed-in={Boolean(user)}
-          onClick={() => setPanel('account')}
-          aria-label={user ? 'Tài khoản ' + user.username : 'Đăng nhập'}
-        >
-          <svg
-            aria-hidden="true"
-            width="23"
-            height="23"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.55"
+        <nav>
+          <button
+            aria-label="Tìm kiếm"
+            onClick={() => {
+              setPanel('search')
+              setQuery('')
+            }}
           >
-            <circle cx="12" cy="7.6" r="4.1" />
-            <path d="M4 21a8 7.5 0 0 1 16 0" />
-          </svg>
-          <span>{user?.username ?? 'Đăng nhập'}</span>
-        </button>
+            <svg viewBox="0 0 24 24">
+              <circle cx="10" cy="10" r="7.5" />
+              <path d="m16 16 6 6" />
+            </svg>
+          </button>
+          <button aria-label="Menu" onClick={() => setPanel('menu')}>
+            <svg viewBox="0 0 24 24">
+              <path d="M1 9h22M1 15h22" />
+            </svg>
+          </button>
+        </nav>
       </header>
       <main>
-        <section className="hero" aria-label="Cảm hứng thời trang">
-          <img
-            key={look.image}
-            className="heroPhoto"
-            src={'/editorial/' + look.image + '.webp'}
-            alt=""
-            fetchPriority="high"
-          />
-          <div className="heroCopy" aria-live="polite" key={active}>
-            <div className="eyebrow">{look.name}</div>
-            <h1>
-              {look.title[0]}
-              <br />
-              <em>{look.title[1]}</em>
-            </h1>
-            <button className="explore" onClick={() => setPanel('look')}>
-              Khám phá <Arrow />
-            </button>
-          </div>
-          <div className="controls">
-            <div className="meter">
-              0{active + 1}
-              <div>
-                <span style={{ width: (active + 1) * 25 + '%' }} />
-              </div>
-              04
+        {tier < 0 ? (
+          <Runway blocked={!!panel} />
+        ) : (
+          <section className="shop">
+            <h1>{tiers[tier].name}</h1>
+            <p>{tiers[tier].price}</p>
+            <div className="gridShop">
+              {products
+                .filter((p) => p.tier === tier)
+                .map((p) => (
+                  <button key={p.id} onClick={() => detail(p)}>
+                    <div>
+                      <img
+                        src={photo(p.look)}
+                        alt=""
+                        style={{ left: p.id % 2 ? '-84%' : '-9%' }}
+                      />
+                    </div>
+                    {p.name}
+                    <small>{money(p.price)}</small>
+                  </button>
+                ))}
             </div>
-            <div className="arrows">
-              <button
-                aria-label="Phong cách trước"
-                onClick={() => setActive((active + 3) % 4)}
-              >
-                <Arrow back />
-              </button>
-              <button
-                aria-label="Phong cách tiếp theo"
-                onClick={() => setActive((active + 1) % 4)}
-              >
-                <Arrow />
-              </button>
-            </div>
-          </div>
-        </section>
-        <section className="gallery">
-          <h2>Khám phá theo phân khúc</h2>
-          <div className="gridLooks">
-            {tiers.map((item) => (
-              <button
-                key={item.name}
-                onClick={() => {
-                  setActive(looks.indexOf(item))
-                  setPanel('look')
-                }}
-              >
-                <img
-                  src={'/editorial/' + item.image + '.webp'}
-                  alt=""
-                  loading="lazy"
-                />
-                <span>
-                  {item.name}
-                  <Arrow />
-                </span>
-                <small>{item.price}</small>
-              </button>
-            ))}
-          </div>
-        </section>
+            <a href="#looks">← Xem các bộ sưu tập</a>
+          </section>
+        )}
       </main>
       <footer>
-        <a href="/" className="wordmark">
+        <a href="#/" className="logo">
           DaBase
         </a>
-        <button onClick={() => setPanel('account')}>
-          {user ? 'Tài khoản' : 'Đăng nhập / Đăng ký'}
+        <div>
+          <b>Thương hiệu liên kết</b>
+          <p>Đang cập nhật</p>
+        </div>
+        <div>
+          <b>Thông tin doanh nghiệp</b>
+          <p>Địa chỉ: Đang cập nhật</p>
+          <p>Mã số doanh nghiệp: Đang cập nhật</p>
+        </div>
+        <button onClick={() => scrollTo(0, 0)} aria-label="Về đầu trang">
+          ↑
         </button>
       </footer>
       <dialog
@@ -222,13 +151,13 @@ function Home() {
         aria-labelledby="dialogTitle"
         onCancel={() => setPanel(null)}
         onClick={(e) => {
-          if (e.target === dialog.current) setPanel(null)
+          if (e.target === e.currentTarget) setPanel(null)
         }}
       >
         <div className="inner">
           <button
-            className="close"
             aria-label="Đóng"
+            className="close"
             onClick={() => setPanel(null)}
           >
             ×
@@ -252,29 +181,60 @@ function Home() {
             </>
           )}
           {panel === 'menu' && (
-            <div className="menu">
-              <h2 id="dialogTitle">Phân khúc</h2>
-              {nav}
-            </div>
-          )}
-          {panel === 'look' && (
             <>
-              <h2 id="dialogTitle">{look.name}</h2>
-              <small>{look.price}</small>
+              <h2 id="dialogTitle">DaBase</h2>
+              {tiers.map((t, i) => (
+                <a
+                  key={t.name}
+                  className="row"
+                  href={link(i)}
+                  onClick={() => {
+                    setPanel(null)
+                    scrollTo(0, 0)
+                  }}
+                >
+                  {t.name} ↗<small>{t.price}</small>
+                </a>
+              ))}
+              <a className="row" href="#/" onClick={() => setPanel(null)}>
+                Trang chủ
+              </a>
+            </>
+          )}
+          {panel === 'search' && (
+            <>
+              <h2 id="dialogTitle">Tìm kiếm</h2>
+              <input
+                aria-label="Tên sản phẩm"
+                placeholder="Tên sản phẩm"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {results.map((p) => (
+                <button className="row" key={p.id} onClick={() => detail(p)}>
+                  {p.name}
+                  <small>{money(p.price)}</small>
+                </button>
+              ))}
+              {!results.length && <p>Không tìm thấy sản phẩm.</p>}
+            </>
+          )}
+          {panel === 'detail' && (
+            <>
+              <h2 id="dialogTitle">{item.name}</h2>
               <img
                 className="detail"
-                src={'/editorial/' + look.image + '.webp'}
-                alt={look.title.join(' ')}
+                src={photo(item.look)}
+                alt="Gợi ý phối đồ"
               />
-              <h3>{look.title.join(' ')}</h3>
-              <p>{look.text}</p>
-              <p>Chưa có sản phẩm đang bán trong phân khúc này.</p>
-              <button
-                className="submit"
-                onClick={() => setActive((active + 1) % 4)}
+              {money(item.price)}
+              <a
+                className="row"
+                href={link(item.tier)}
+                onClick={() => setPanel(null)}
               >
-                Xem phân khúc tiếp theo
-              </button>
+                {tiers[item.tier].name} ↗
+              </a>
             </>
           )}
         </div>
