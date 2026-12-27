@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     # DaBase Applications
     'core.apps.CoreConfig',
     'accounts',
+    'catalog',
 ]
 
 MIDDLEWARE = [

@@ -3,14 +3,46 @@ import Account, { type Session, type User } from './Account'
 import Health from './Health'
 import { apiGet } from './api/client'
 import Runway from './Runway'
-import { tiers, link, photo, products } from './wardrobe'
+import { tiers, link, photo, type Product } from './wardrobe'
 const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫'
 function Home() {
   const [route, setRoute] = useState(location.hash)
   const [panel, setPanel] = useState<
     'account' | 'search' | 'menu' | 'detail' | null
   >(null)
-  const [item, setItem] = useState(products[0])
+  const [products, setProducts] = useState<Product[]>([])
+  const [item, setItem] = useState<Product | null>(null)
+  const [state, setState] = useState('loading')
+  const [reload, setReload] = useState(0)
+  useEffect(() => {
+    let live = true
+    apiGet<{ results: Product[] }>('/products/')
+      .then((data) => {
+        if (live) {
+          setProducts(data.results)
+          setState('ready')
+        }
+      })
+      .catch(() => {
+        if (live) setState('error')
+      })
+    return () => {
+      live = false
+    }
+  }, [reload])
+  const status =
+    state === 'loading' ? (
+      <p role="status">Đang tải sản phẩm…</p>
+    ) : state === 'error' ? (
+      <button
+        onClick={() => {
+          setState('loading')
+          setReload((n) => n + 1)
+        }}
+      >
+        Không tải được sản phẩm. Thử lại
+      </button>
+    ) : null
   const [query, setQuery] = useState('')
   const tier = tiers.findIndex((_, i) => link(i) === route)
   useEffect(() => {
@@ -57,12 +89,14 @@ function Home() {
     if (panel) dialog.current?.showModal()
     else dialog.current?.close()
   }, [panel])
-  function detail(p: typeof item) {
+  function detail(p: Product) {
     setItem(p)
     setPanel('detail')
   }
   const results = products.filter((p) =>
-    p.name.toLowerCase().includes(query.toLowerCase().trim()),
+    (p.name + ' ' + p.brand.name + ' ' + p.category.name)
+      .toLowerCase()
+      .includes(query.toLowerCase().trim()),
   )
   return (
     <>
@@ -108,18 +142,24 @@ function Home() {
           <section className="shop">
             <h1>{tiers[tier].name}</h1>
             <p>{tiers[tier].price}</p>
+            {status}
+            {state === 'ready' &&
+              !products.some(
+                (p) => p.segment === tiers[tier].name.toLowerCase(),
+              ) && <p>Chưa có sản phẩm đang bán.</p>}
             <div className="gridShop">
               {products
-                .filter((p) => p.tier === tier)
+                .filter((p) => p.segment === tiers[tier].name.toLowerCase())
                 .map((p) => (
                   <button key={p.id} onClick={() => detail(p)}>
                     <div>
                       <img
                         src={photo(p.look)}
                         alt=""
-                        style={{ left: p.id % 2 ? '-84%' : '-9%' }}
+                        style={{ left: p.right ? '-84%' : '-9%' }}
                       />
                     </div>
+                    <small>{p.brand.name}</small>
                     {p.name}
                     <small>{money(p.price)}</small>
                   </button>
@@ -206,7 +246,7 @@ function Home() {
               <h2 id="dialogTitle">Tìm kiếm</h2>
               <input
                 aria-label="Tên sản phẩm"
-                placeholder="Tên sản phẩm"
+                placeholder="Sản phẩm, hãng hoặc danh mục"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -216,10 +256,13 @@ function Home() {
                   <small>{money(p.price)}</small>
                 </button>
               ))}
-              {!results.length && <p>Không tìm thấy sản phẩm.</p>}
+              {status}
+              {state === 'ready' && !results.length && (
+                <p>Không tìm thấy sản phẩm.</p>
+              )}
             </>
           )}
-          {panel === 'detail' && (
+          {panel === 'detail' && item && (
             <>
               <h2 id="dialogTitle">{item.name}</h2>
               <img
@@ -227,13 +270,25 @@ function Home() {
                 src={photo(item.look)}
                 alt="Gợi ý phối đồ"
               />
+              <p>
+                {item.brand.name} · {item.category.name}
+              </p>
+              {item.list_price > item.price && (
+                <del>{money(item.list_price)} </del>
+              )}{' '}
               {money(item.price)}
+              <p>
+                {item.variants
+                  .map((v) => (v.size === 'ONE' ? 'Một cỡ' : v.size))
+                  .join(' · ')}
+              </p>
               <a
                 className="row"
-                href={link(item.tier)}
+                href={'#/shop/' + item.segment}
                 onClick={() => setPanel(null)}
               >
-                {tiers[item.tier].name} ↗
+                {tiers.find((t) => t.name.toLowerCase() === item.segment)?.name}{' '}
+                ↗
               </a>
             </>
           )}
